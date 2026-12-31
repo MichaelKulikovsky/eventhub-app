@@ -67,6 +67,24 @@ cp terraform.tfvars.example terraform.tfvars   # ולעדכן את admin_cidr
 terraform init
 terraform apply
 terraform output -raw ansible_inventory > ../ansible/inventory.ini
+cd ../ansible
+ansible-playbook playbook.yml
 ```
 
 מחיקה: `terraform destroy`. היא מוחקת הכול, **כולל הגיבויים ב-S3 והאימג'ים ב-ECR**.
+
+### מה Ansible מתקין
+
+| Role | תפקיד |
+|---|---|
+| `common` | חבילות בסיס, עדכוני אבטחה אוטומטיים, משתמש `deploy` בלי sudo, וכניסה ב-SSH עם מפתח בלבד |
+| `docker` | Docker מהריפו הרשמי, עם הגבלה על גודל הלוגים |
+| `k3s` | k3s בגרסה קבועה, ורכיב שמושך אימג'ים מ-ECR בעזרת ה-IAM Role של השרת |
+
+הרצה שנייה של ה-playbook לא משנה כלום (`changed=0`). אין role ל-Jenkins, כי ה-CI רץ ב-GitHub Actions.
+
+בדיקת האשכול מהמחשב שלך:
+
+```bash
+ssh deploy@<server-ip> -t 'bash -lc "kubectl get nodes"'
+```

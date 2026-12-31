@@ -1,0 +1,24 @@
+- name: Prepare the k3s server
+  hosts: k3s
+  become: true
+  gather_facts: false
+
+  pre_tasks:
+    - name: Wait until a new server accepts SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    - name: Wait until first-boot setup is finished
+      ansible.builtin.command: cloud-init status --wait
+      register: cloud_init
+      changed_when: false
+      # 2 = finished with warnings; "No such file" = image without cloud-init
+      failed_when: cloud_init.rc not in [0, 2] and 'No such file' not in cloud_init.msg | default('')
+
+    - name: Gather facts
+      ansible.builtin.setup:
+
+  roles:
+    - common
+    - docker
+    - k3s

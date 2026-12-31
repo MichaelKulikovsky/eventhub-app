@@ -1,0 +1,11 @@
+common_packages:
+  - ca-certificates
+  - curl
+  - git
+  - jq
+  - python3-debian # used by the deb822_repository module
+  - unattended-upgrades
+
+# Day-to-day user: may use kubectl, but has no sudo
+common_deploy_user: deploy
+common_deploy_public_key: "{{ lookup('ansible.builtin.file', ansible_ssh_private_key_file + '.pub') }}"

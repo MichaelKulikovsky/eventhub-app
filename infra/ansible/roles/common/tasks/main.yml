@@ -1,0 +1,56 @@
+- name: Install base packages
+  ansible.builtin.apt:
+    name: "{{ common_packages }}"
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Enable automatic security updates
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Create the deploy group
+  ansible.builtin.group:
+    name: "{{ common_deploy_user }}"
+
+- name: Create the deploy user
+  ansible.builtin.user:
+    name: "{{ common_deploy_user }}"
+    group: "{{ common_deploy_user }}"
+    shell: /bin/bash
+    password_lock: true
+
+- name: Create the deploy user's SSH directory
+  ansible.builtin.file:
+    path: "/home/{{ common_deploy_user }}/.ssh"
+    state: directory
+    owner: "{{ common_deploy_user }}"
+    group: "{{ common_deploy_user }}"
+    mode: "0700"
+
+- name: Allow the admin key to log in as the deploy user
+  ansible.builtin.copy:
+    dest: "/home/{{ common_deploy_user }}/.ssh/authorized_keys"
+    content: "{{ common_deploy_public_key }}\n"
+    owner: "{{ common_deploy_user }}"
+    group: "{{ common_deploy_user }}"
+    mode: "0600"
+
+- name: Allow SSH with keys only, and never as root
+  ansible.builtin.copy:
+    # sshd keeps the first value it reads, so this must sort before cloud-init's file
+    dest: /etc/ssh/sshd_config.d/10-eventhub.conf
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin no
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Reload SSH
