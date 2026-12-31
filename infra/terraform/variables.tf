@@ -53,11 +53,17 @@ variable "ssh_public_key_path" {
 variable "ecr_repositories" {
   description = "Services that get an image repository"
   type        = set(string)
-  default     = ["api", "web"]
+  default     = ["api", "web", "backup"]
 }
 
 variable "ecr_images_to_keep" {
   description = "Older images are deleted from ECR to save storage"
   type        = number
   default     = 10
+}
+
+variable "github_repository" {
+  description = "App repo whose main branch may push images, as owner@owner-id/repo@repo-id. Shown by: gh api repos/<owner>/<repo>/actions/oidc/customization/sub"
+  type        = string
+  default     = "MichaelKulikovsky@264185284/eventhub-app@1519611460"
 }

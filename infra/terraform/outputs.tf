@@ -13,6 +13,16 @@ output "ecr_repository_urls" {
   value       = { for name, repository in aws_ecr_repository.service : name => repository.repository_url }
 }
 
+output "ecr_registry" {
+  description = "GitHub Actions variable ECR_REGISTRY"
+  value       = split("/", values(aws_ecr_repository.service)[0].repository_url)[0]
+}
+
+output "ci_role_arn" {
+  description = "GitHub Actions variable AWS_ROLE_ARN"
+  value       = aws_iam_role.ci.arn
+}
+
 output "backup_bucket" {
   description = "S3 bucket for database backups"
   value       = aws_s3_bucket.backups.bucket
