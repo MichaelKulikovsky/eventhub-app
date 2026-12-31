@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars (ignored by Git) and set your own address.
+# Find it with: curl https://checkip.amazonaws.com
+admin_cidr = "203.0.113.7/32"
+
+# Optional
+# region        = "eu-central-1"
+# instance_type = "t3.medium"
