@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>אירועים קרובים</h1>
+{% if events %}
+<input type="search" id="search" placeholder="חיפוש לפי שם או מקום" aria-label="חיפוש אירועים">
+<ul class="events">
+  {% for event in events %}
+  <li>
+    <a class="card" href="{{ url_for('event_page', event_id=event.id) }}">
+      <h2>{{ event.title }}</h2>
+      <p class="meta"><bdi>{{ event.date | nice_date }}</bdi> | {{ event.location }}</p>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+<p id="no-results" hidden>לא נמצאו אירועים שמתאימים לחיפוש.</p>
+{% else %}
+<p>אין כרגע אירועים קרובים. אפשר ליצור אירוע ב<a href="{{ url_for('admin') }}">עמוד הניהול</a>.</p>
+{% endif %}
+{% endblock %}

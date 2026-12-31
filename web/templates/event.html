@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ event.title }}{% endblock %}
+{% block content %}
+<h1>{{ event.title }}</h1>
+<p class="meta"><bdi>{{ event.date | nice_date }}</bdi> | {{ event.location }}</p>
+{% if event.description %}<p class="description">{{ event.description }}</p>{% endif %}
+
+<section class="panel">
+  <h2>הרשמה לאירוע</h2>
+  {% if registered %}
+  <p class="message success" role="status">נרשמת בהצלחה, נתראה באירוע!</p>
+  {% else %}
+  {% if error %}<p class="message error" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="{{ url_for('register', event_id=event.id) }}">
+    <label>שם מלא
+      <input name="name" value="{{ form.name }}" maxlength="80" autocomplete="name" required>
+    </label>
+    <label>מייל
+      <input type="email" name="email" value="{{ form.email }}" maxlength="254" autocomplete="email" dir="ltr" required>
+    </label>
+    <button>הרשמה</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}
