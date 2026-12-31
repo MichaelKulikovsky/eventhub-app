@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}משתתפים · {{ event.title }}{% endblock %}
+{% block content %}
+<h1>משתתפים: {{ event.title }}</h1>
+<p class="meta"><bdi>{{ event.date | nice_date }}</bdi> | {{ event.location }}</p>
+{% if attendees %}
+<p>סך הכול נרשמו: {{ attendees | length }}</p>
+<table>
+  <thead><tr><th>שם</th><th>מייל</th></tr></thead>
+  <tbody>
+    {% for person in attendees %}
+    <tr><td>{{ person.name }}</td><td><bdi>{{ person.email }}</bdi></td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>עדיין אין נרשמים לאירוע הזה.</p>
+{% endif %}
+<p><a href="{{ url_for('admin') }}">חזרה לניהול</a></p>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}ניהול{% endblock %}
+{% block content %}
+<h1>ניהול אירועים</h1>
+<section class="panel">
+  <h2>אירוע חדש</h2>
+  {% if error %}<p class="message error" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="{{ url_for('create_event') }}">
+    <label>שם האירוע
+      <input name="title" value="{{ form.title }}" maxlength="120" required>
+    </label>
+    <label>תאריך ושעה
+      <input type="datetime-local" name="date" value="{{ form.date }}" required>
+    </label>
+    <label>מקום
+      <input name="location" value="{{ form.location }}" maxlength="120" required>
+    </label>
+    <label>תיאור
+      <textarea name="description" rows="4" maxlength="2000">{{ form.description }}</textarea>
+    </label>
+    <button>יצירת אירוע</button>
+  </form>
+</section>
+
+<h2>כל האירועים</h2>
+{% if events %}
+<ul class="events">
+  {% for event in events %}
+  <li>
+    <a class="card" href="{{ url_for('attendees', event_id=event.id) }}">
+      <h3>{{ event.title }}</h3>
+      <p class="meta"><bdi>{{ event.date | nice_date }}</bdi> | {{ event.location }}</p>
+      <span>לרשימת המשתתפים</span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>עוד לא נוצרו אירועים.</p>
+{% endif %}
+{% endblock %}
