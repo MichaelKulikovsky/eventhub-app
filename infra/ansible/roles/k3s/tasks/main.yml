@@ -1,0 +1,94 @@
+- name: Create k3s directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - /etc/rancher/k3s
+    - /var/lib/rancher/credentialprovider/bin
+
+- name: Install the ECR credential provider
+  ansible.builtin.get_url:
+    url: "https://artifacts.k8s.io/binaries/cloud-provider-aws/{{ k3s_ecr_provider_version }}/linux/amd64/ecr-credential-provider-linux-amd64"
+    dest: /var/lib/rancher/credentialprovider/bin/ecr-credential-provider
+    checksum: "{{ k3s_ecr_provider_checksum }}"
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart k3s
+
+- name: Configure the ECR credential provider
+  ansible.builtin.copy:
+    dest: /var/lib/rancher/credentialprovider/config.yaml
+    content: |
+      apiVersion: kubelet.config.k8s.io/v1
+      kind: CredentialProviderConfig
+      providers:
+        - name: ecr-credential-provider
+          apiVersion: credentialprovider.kubelet.k8s.io/v1
+          matchImages:
+            - "*.dkr.ecr.*.amazonaws.com"
+          defaultCacheDuration: 6h
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart k3s
+
+- name: Configure k3s
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: /etc/rancher/k3s/config.yaml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart k3s
+
+- name: Download the k3s install script
+  ansible.builtin.get_url:
+    url: "https://raw.githubusercontent.com/k3s-io/k3s/{{ k3s_version | urlencode }}/install.sh"
+    dest: /usr/local/sbin/install-k3s.sh
+    checksum: "{{ k3s_install_script_checksum }}"
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Check which k3s version is installed
+  ansible.builtin.command: /usr/local/bin/k3s --version
+  register: k3s_installed
+  changed_when: false
+  failed_when: false
+
+- name: Install or upgrade k3s
+  ansible.builtin.command: /usr/local/sbin/install-k3s.sh
+  environment:
+    INSTALL_K3S_VERSION: "{{ k3s_version }}"
+  when: k3s_version not in k3s_installed.stdout | default('')
+  changed_when: true
+
+- name: Start k3s now and on every boot
+  ansible.builtin.systemd_service:
+    name: k3s
+    state: started
+    enabled: true
+
+- name: Apply pending k3s configuration changes
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait until the node is ready
+  ansible.builtin.command: k3s kubectl wait --for=condition=Ready node --all --timeout=10s
+  register: k3s_node
+  changed_when: false
+  until: k3s_node.rc == 0
+  retries: 18
+  delay: 5
+
+- name: Point kubectl at the cluster for the deploy user
+  ansible.builtin.copy:
+    dest: /etc/profile.d/k3s.sh
+    content: |
+      export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+    owner: root
+    group: root
+    mode: "0644"
