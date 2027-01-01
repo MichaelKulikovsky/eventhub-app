@@ -1,0 +1,66 @@
+- name: Create the eventhub namespace and its AWS settings
+  ansible.builtin.template:
+    src: eventhub-base.yaml.j2
+    dest: "{{ argocd_manifests_dir }}/eventhub-base.yaml"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Wait for the eventhub namespace
+  ansible.builtin.command: k3s kubectl get namespace eventhub
+  register: argocd_namespace
+  changed_when: false
+  until: argocd_namespace.rc == 0
+  retries: 24
+  delay: 5
+
+- name: Check whether the passwords already exist
+  ansible.builtin.command: k3s kubectl -n eventhub get secret eventhub-secrets --ignore-not-found -o name
+  register: argocd_secret
+  changed_when: false
+
+# Created once, on the server only. MongoDB keeps its first password, so it must never change here
+- name: Create random passwords
+  ansible.builtin.command:
+    cmd: k3s kubectl create -f -
+    stdin: "{{ argocd_secret_manifest | to_json }}"
+  vars:
+    argocd_secret_manifest:
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: eventhub-secrets
+        namespace: eventhub
+      stringData:
+        MONGO_USER: eventhub
+        MONGO_PASSWORD: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_letters', 'digits'], length=32) }}"
+        ADMIN_PASSWORD: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_letters', 'digits'], length=20) }}"
+  when: argocd_secret.stdout | length == 0
+  changed_when: true
+  no_log: true
+
+- name: Install ArgoCD
+  ansible.builtin.template:
+    src: argocd.yaml.j2
+    dest: "{{ argocd_manifests_dir }}/argocd.yaml"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Wait until ArgoCD is running
+  ansible.builtin.command: >-
+    k3s kubectl -n argocd wait --for=condition=Available --timeout=10s
+    deployment/argocd-server deployment/argocd-repo-server deployment/argocd-redis
+  register: argocd_ready
+  changed_when: false
+  until: argocd_ready.rc == 0
+  retries: 40
+  delay: 5
+
+- name: Point ArgoCD at the GitOps repo
+  ansible.builtin.get_url:
+    url: "{{ argocd_application_url }}"
+    dest: "{{ argocd_manifests_dir }}/eventhub-application.yaml"
+    owner: root
+    group: root
+    mode: "0600"

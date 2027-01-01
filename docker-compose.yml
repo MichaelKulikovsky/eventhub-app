@@ -7,6 +7,8 @@ services:
       - "127.0.0.1:8080:8000"
     environment:
       API_URL: http://api:5000
+      # Only for this computer. On the server the password comes from a Kubernetes Secret
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-local}
     depends_on:
       api:
         condition: service_healthy

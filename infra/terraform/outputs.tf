@@ -37,5 +37,7 @@ output "ansible_inventory" {
     [k3s:vars]
     ansible_user=ubuntu
     ansible_ssh_private_key_file=${trimsuffix(var.ssh_public_key_path, ".pub")}
+    aws_region=${var.region}
+    backup_bucket=${aws_s3_bucket.backups.bucket}
   EOT
 }
