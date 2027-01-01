@@ -85,6 +85,10 @@ run "inventory_uses_outputs" {
     condition     = strcontains(output.ansible_inventory, "[k3s]\n198.51.100.10\n")
     error_message = "The inventory must list the server's public address"
   }
+  assert {
+    condition     = strcontains(output.ansible_inventory, "backup_bucket=${aws_s3_bucket.backups.bucket}\n")
+    error_message = "The inventory must name the backup bucket"
+  }
 }
 
 run "rejects_ssh_open_to_the_world" {

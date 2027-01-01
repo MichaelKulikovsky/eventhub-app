@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: eventhub
+---
+# Values known only after terraform apply
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: eventhub-aws
+  namespace: eventhub
+data:
+  BACKUP_BUCKET: {{ backup_bucket | to_json }}
+  AWS_DEFAULT_REGION: {{ aws_region | to_json }}

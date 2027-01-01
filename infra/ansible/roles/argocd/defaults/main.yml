@@ -1,0 +1,5 @@
+argocd_chart_version: 10.21.2 # ArgoCD v3.6.7
+argocd_application_url: https://raw.githubusercontent.com/MichaelKulikovsky/eventhub-gitops/main/argocd/application.yaml
+
+# k3s applies every file in this directory, and applies it again when it changes
+argocd_manifests_dir: /var/lib/rancher/k3s/server/manifests

@@ -1,7 +1,9 @@
 """EventHub website: renders pages and talks only to the API."""
 
+import hmac
 import os
 from datetime import datetime
+from functools import wraps
 from zoneinfo import ZoneInfo
 
 import requests
@@ -9,6 +11,8 @@ from flask import Flask, abort, redirect, render_template, request, url_for
 
 API_URL = os.environ.get("API_URL", "http://localhost:5000").rstrip("/")
 TIMEZONE = ZoneInfo(os.environ.get("TIMEZONE", "Asia/Jerusalem"))
+ADMIN_USER = "admin"
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 
 app = Flask(__name__)
 
@@ -26,6 +30,27 @@ def get_event_or_404(event_id):
     if response.status_code == 404:
         abort(404)
     return response.json()
+
+
+def admin_only(view):
+    """Ask for the admin password. With no password configured, nobody gets in."""
+
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        login = request.authorization
+        allowed = (
+            ADMIN_PASSWORD
+            and login is not None
+            and login.type == "basic"
+            and login.username == ADMIN_USER
+            and hmac.compare_digest((login.password or "").encode(), ADMIN_PASSWORD.encode())
+        )
+        if not allowed:
+            page = render_template("error.html", message="הדף הזה למנהלים בלבד")
+            return page, 401, {"WWW-Authenticate": 'Basic realm="EventHub admin", charset="UTF-8"'}
+        return view(*args, **kwargs)
+
+    return wrapper
 
 
 @app.template_filter("nice_date")
@@ -83,11 +108,13 @@ def register(event_id):
 
 
 @app.get("/admin")
+@admin_only
 def admin():
     return render_template("admin.html", events=call_api("GET", "/events").json(), form={})
 
 
 @app.post("/admin")
+@admin_only
 def create_event():
     form = {
         name: request.form.get(name, "") for name in ("title", "date", "location", "description")
@@ -101,6 +128,7 @@ def create_event():
 
 
 @app.get("/admin/events/<event_id>")
+@admin_only
 def attendees(event_id):
     event = get_event_or_404(event_id)
     people = call_api("GET", f"/events/{event_id}/attendees").json()

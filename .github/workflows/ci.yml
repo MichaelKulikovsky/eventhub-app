@@ -32,13 +32,16 @@ jobs:
           cache-dependency-path: "**/requirements*.txt"
 
       - name: Install dependencies
-        run: pip install -r api/requirements-dev.txt -r scripts/requirements-dev.txt
+        run: pip install -r api/requirements-dev.txt -r web/requirements-dev.txt -r scripts/requirements-dev.txt
 
       - name: Lint
         run: ruff check .
 
       - name: Test the API
         run: pytest api
+
+      - name: Test the website
+        run: pytest web
 
       - name: Test the backup script
         run: pytest scripts
