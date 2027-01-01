@@ -52,6 +52,23 @@ run "server_can_write_only_to_backup_bucket" {
   }
 }
 
+run "only_main_branch_can_push_images" {
+  assert {
+    condition = (
+      jsondecode(aws_iam_role.ci.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"]
+      == "repo:${var.github_repository}:ref:refs/heads/main"
+    )
+    error_message = "Only the main branch of the app repo may use the CI role"
+  }
+  assert {
+    condition = alltrue([
+      for statement in jsondecode(aws_iam_role_policy.push_images.policy).Statement :
+      statement.Action == "ecr:GetAuthorizationToken" || statement.Resource != "*"
+    ])
+    error_message = "The CI role may push only to this project's repositories"
+  }
+}
+
 run "storage_is_private_and_tags_are_immutable" {
   assert {
     condition     = aws_s3_bucket_public_access_block.backups.block_public_policy && aws_s3_bucket_public_access_block.backups.restrict_public_buckets
